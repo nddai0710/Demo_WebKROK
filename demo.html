@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phần mềm quản lý quán Karaoke</title>
+    <link rel="stylesheet" href="test.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet" />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f3f4f6; /* bg-gray-100 */
+      }
+      .tab-button {
+        transition: all 0.2s ease-in-out;
+        @apply py-3 px-4 text-sm font-medium text-gray-500 rounded-t-lg border-b-2 border-transparent hover:bg-gray-100 hover:text-blue-600;
+      }
+      .tab-button.active {
+        @apply border-blue-500 text-blue-600 bg-white;
+      }
+      .form-input {
+        @apply w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition;
+      }
+      .btn {
+        @apply px-5 py-2.5 rounded-md font-semibold text-white shadow-lg transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2;
+      }
+      .btn-primary {
+        @apply bg-blue-600 hover:bg-blue-700;
+      }
+      .btn-secondary {
+        @apply bg-gray-600 hover:bg-gray-700;
+      }
+      .btn-success {
+        @apply bg-emerald-600 hover:bg-emerald-700;
+      }
+      .btn-danger {
+        @apply bg-red-600 hover:bg-red-700;
+      }
+      .table-row-selected {
+        background-color: #eff6ff !important;
+      } /* bg-blue-50 */
+      .modal-overlay {
+        transition: opacity 0.3s ease;
+      }
+      .modal-content {
+        transition: transform 0.3s ease, opacity 0.3s ease;
+      }
+      .th {
+        @apply px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider;
+      }
+      .td {
+        @apply px-6 py-4 whitespace-nowrap text-sm text-gray-700;
+      }
+    </style>
+  </head>
+  <body class="flex items-center justify-center min-h-screen p-4">
+    <!-- Màn hình Đăng nhập -->
+    <div id="login-screen" class="w-full max-w-md">
+      <div class="bg-white rounded-lg shadow-2xl p-8 border border-gray-200">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">
+          Karaoke Management
+        </h1>
+        <div class="space-y-4">
+          <div>
+            <label
+              for="username"
+              class="block text-sm font-medium text-gray-700"
+              >Tên đăng nhập:</label
+            ><input
+              type="text"
+              id="username"
+              class="form-input mt-1"
+              value="admin" />
+          </div>
+          <div>
+            <label
+              for="password"
+              class="block text-sm font-medium text-gray-700"
+              >Mật khẩu:</label
+            ><input
+              type="password"
+              id="password"
+              class="form-input mt-1"
+              value="admin" />
+          </div>
+          <div class="flex items-center">
+            <input
+              id="show-password"
+              type="checkbox"
+              class="h-4 w-4 bg-gray-100 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              onclick="togglePasswordVisibility()" /><label
+              for="show-password"
+              class="ml-2 block text-sm text-gray-900"
+              >Hiển thị mật khẩu</label
+            >
+          </div>
+        </div>
+        <div class="flex justify-end items-center mt-8 space-x-3">
+          <button class="btn btn-secondary">Thoát</button>
+          <button class="btn btn-primary" onclick="login()">Đăng nhập</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Màn hình chính của ứng dụng -->
+    <div
+      id="main-app"
+      class="hidden w-full h-full max-w-screen-xl mx-auto bg-gray-50 rounded-lg shadow-2xl flex flex-col border border-gray-200"
+      style="height: 95vh">
+      <header
+        class="bg-white text-gray-800 p-4 shadow-md flex justify-between items-center border-b border-gray-200 z-10">
+        <h1 class="text-xl font-bold">Phần mềm quản lý quán Karaoke</h1>
+        <button
+          class="text-sm text-gray-600 hover:text-blue-600"
+          onclick="logout()">
+          Đăng xuất
+        </button>
+      </header>
+      <nav class="border-b border-gray-200 bg-white">
+        <div class="px-4">
+          <div class="flex space-x-1">
+            <button class="tab-button" onclick="showTab('phong-hat')">
+              Phòng Hát
+            </button>
+            <button class="tab-button" onclick="showTab('dich-vu')">
+              Dịch vụ
+            </button>
+            <button class="tab-button" onclick="showTab('nhan-vien')">
+              Nhân Viên
+            </button>
+            <button class="tab-button" onclick="showTab('khach-hang')">
+              Khách hàng
+            </button>
+            <button class="tab-button" onclick="showTab('thanh-toan')">
+              Thanh Toán
+            </button>
+            <button class="tab-button" onclick="showTab('bao-cao')">
+              Báo cáo
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <main class="flex-grow p-6 overflow-y-auto">
+        <!-- Tab Phòng Hát -->
+        <div id="phong-hat" class="tab-content hidden">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">Quản Lý Phòng Hát</h2>
+            <button class="btn btn-primary" onclick="openPhongModal('add')">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                  clip-rule="evenodd" />
+              </svg>
+              <span>Thêm Phòng Mới</span>
+            </button>
+          </div>
+          <div
+            class="overflow-x-auto bg-white rounded-lg shadow border border-gray-200">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="th">Mã Phòng</th>
+                  <th class="th">Loại Phòng</th>
+                  <th class="th">Sức chứa</th>
+                  <th class="th">Đơn giá/giờ</th>
+                  <th class="th">Trạng Thái</th>
+                </tr>
+              </thead>
+              <tbody
+                id="phong-table-body"
+                class="divide-y divide-gray-200"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Tab Dịch vụ -->
+        <div id="dich-vu" class="tab-content hidden">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">Quản Lý Dịch Vụ</h2>
+            <button class="btn btn-primary" onclick="openDichVuModal('add')">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                  clip-rule="evenodd" /></svg
+              ><span>Thêm Dịch Vụ Mới</span>
+            </button>
+          </div>
+          <div
+            class="overflow-x-auto bg-white rounded-lg shadow border border-gray-200">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="th">Mã Dịch vụ</th>
+                  <th class="th">Tên Dịch vụ</th>
+                  <th class="th">Đơn giá</th>
+                </tr>
+              </thead>
+              <tbody
+                id="dichvu-table-body"
+                class="divide-y divide-gray-200"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Tab Nhân Viên -->
+        <div id="nhan-vien" class="tab-content hidden">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">Quản Lý Nhân Viên</h2>
+            <button class="btn btn-primary" onclick="openNhanVienModal('add')">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                  clip-rule="evenodd" />
+              </svg>
+              <span>Thêm Nhân Viên</span>
+            </button>
+          </div>
+          <div
+            class="overflow-x-auto bg-white rounded-lg shadow border border-gray-200">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="th">Mã NV</th>
+                  <th class="th">Họ Tên</th>
+                  <th class="th">Chức vụ</th>
+                  <th class="th">Giới tính</th>
+                  <th class="th">Số điện thoại</th>
+                  <th class="th">Ngày sinh</th>
+                </tr>
+              </thead>
+              <tbody
+                id="nhanvien-table-body"
+                class="divide-y divide-gray-200"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Tab Khách hàng -->
+        <div id="khach-hang" class="tab-content hidden">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">Quản Lý Khách Hàng</h2>
+            <button class="btn btn-primary" onclick="openKhachHangModal('add')">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                  clip-rule="evenodd" />
+              </svg>
+              <span>Thêm Khách Hàng</span>
+            </button>
+          </div>
+          <div
+            class="overflow-x-auto bg-white rounded-lg shadow border border-gray-200">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="th">Mã KH</th>
+                  <th class="th">Họ Tên</th>
+                  <th class="th">CCCD</th>
+                  <th class="th">Giới tính</th>
+                  <th class="th">Số điện thoại</th>
+                  <th class="th">Địa chỉ</th>
+                  <th class="th">Ngày sinh</th>
+                </tr>
+              </thead>
+              <tbody
+                id="khachhang-table-body"
+                class="divide-y divide-gray-200"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Tab Thanh toán -->
+        <div id="thanh-toan" class="tab-content hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-4">
+            Thanh Toán Hóa Đơn
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-lg border shadow">
+              <h3 class="font-semibold text-lg mb-4 text-gray-800">
+                Thông tin thanh toán
+              </h3>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium">Mã phiếu thuê:</label
+                  ><input
+                    type="text"
+                    id="tt-maphieu"
+                    class="form-input mt-1"
+                    onchange="loadThanhToanInfo()" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Số phòng:</label
+                  ><input
+                    type="text"
+                    id="tt-sophong"
+                    class="form-input mt-1 bg-gray-200"
+                    disabled />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium"
+                    >Tên Khách hàng:</label
+                  ><input
+                    type="text"
+                    id="tt-tenkh"
+                    class="form-input mt-1 bg-gray-200"
+                    disabled />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium"
+                    >Thời gian thuê (giờ):</label
+                  ><input
+                    type="number"
+                    id="tt-thoigian"
+                    class="form-input mt-1 bg-gray-200"
+                    disabled />
+                </div>
+                <hr class="my-3 border-gray-300" />
+                <div>
+                  <label class="block text-sm font-medium">Tiền Phòng:</label
+                  ><input
+                    type="text"
+                    id="tt-tienphong"
+                    class="form-input mt-1 bg-gray-200 font-semibold"
+                    disabled />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Tiền dịch vụ:</label
+                  ><input
+                    type="text"
+                    id="tt-tiendv"
+                    class="form-input mt-1 bg-gray-200 font-semibold"
+                    disabled />
+                </div>
+                <div class="text-xl font-bold text-red-600 pt-2">
+                  <label class="block">Tổng Tiền:</label
+                  ><input
+                    type="text"
+                    id="tt-tongtien"
+                    class="form-input text-red-600 font-bold text-2xl mt-1 bg-gray-200"
+                    disabled />
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                  <button class="btn btn-secondary">Hủy bỏ</button>
+                  <button class="btn btn-primary">Xác Nhận Thanh Toán</button>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow border">
+              <h3 class="font-semibold text-lg mb-4 text-gray-800">
+                Chi tiết dịch vụ đã gọi
+              </h3>
+              <div class="overflow-x-auto h-96">
+                <table class="min-w-full divide-y divide-gray-200">
+                  <thead class="bg-gray-50 sticky top-0">
+                    <tr>
+                      <th class="th">Tên Dịch Vụ</th>
+                      <th class="th">Số Lượng</th>
+                      <th class="th">Thành Tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="tt-dichvu-body"
+                    class="divide-y divide-gray-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Tab Báo cáo -->
+        <div id="bao-cao" class="tab-content hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-4">
+            Báo Cáo Doanh Thu
+          </h2>
+          <div class="bg-white p-4 rounded-lg border shadow mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div>
+                <label class="block text-sm font-medium">Từ ngày:</label
+                ><input type="date" id="bc-tungay" class="form-input mt-1" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium">Đến ngày:</label
+                ><input type="date" id="bc-denngay" class="form-input mt-1" />
+              </div>
+              <button class="btn btn-primary" onclick="generateReport()">
+                Xem Báo Cáo
+              </button>
+            </div>
+          </div>
+          <div id="report-results" class="hidden">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div class="bg-blue-100 p-4 rounded-lg text-center">
+                <p class="text-sm text-blue-800">Tổng Doanh Thu</p>
+                <p
+                  id="bc-tongdoanhthu"
+                  class="text-2xl font-bold text-blue-900"></p>
+              </div>
+              <div class="bg-green-100 p-4 rounded-lg text-center">
+                <p class="text-sm text-green-800">Doanh Thu Phòng</p>
+                <p
+                  id="bc-doanhthuphong"
+                  class="text-2xl font-bold text-green-900"></p>
+              </div>
+              <div class="bg-yellow-100 p-4 rounded-lg text-center">
+                <p class="text-sm text-yellow-800">Doanh Thu Dịch Vụ</p>
+                <p
+                  id="bc-doanhthudv"
+                  class="text-2xl font-bold text-yellow-900"></p>
+              </div>
+            </div>
+            <div
+              class="overflow-x-auto bg-white rounded-lg shadow border border-gray-200">
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="th">Mã HĐ</th>
+                    <th class="th">Ngày Lập</th>
+                    <th class="th">Tiền Phòng</th>
+                    <th class="th">Tiền DV</th>
+                    <th class="th">Tổng Tiền</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="bc-table-body"
+                  class="divide-y divide-gray-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer
+        id="main-footer"
+        class="p-4 bg-white border-t border-gray-200 text-center hidden">
+        <div class="flex justify-center space-x-4">
+          <button
+            class="btn btn-primary w-40"
+            onclick="openTimKiemPhongModal()">
+            Tạo phiếu thuê
+          </button>
+          <button class="btn btn-success w-48" onclick="openHoaDonDVModal()">
+            Tạo hoá đơn dịch vụ
+          </button>
+          <button
+            id="btn-tinh-tien"
+            class="btn btn-danger w-40"
+            onclick="tinhTienForSelectedRoom()"
+            disabled>
+            Tính tiền
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Modal Thêm/Sửa Phòng -->
+    <div
+      id="phong-modal"
+      class="modal-overlay fixed inset-0 bg-black/60 hidden justify-center items-center z-50 p-4 opacity-0">
+      <div
+        class="modal-content bg-white p-6 rounded-lg shadow-xl w-full max-w-md transform scale-95 opacity-0 border border-gray-200">
+        <div
+          class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+          <h3 id="phong-modal-title" class="text-xl font-bold text-gray-800">
+            Thêm Phòng Mới
+          </h3>
+          <button
+            onclick="closePhongModal()"
+            class="text-gray-400 hover:text-gray-700 text-3xl">
+            &times;
+          </button>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Mã Phòng:</label
+            ><input type="text" id="phong-ma" class="form-input mt-1" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Loại Phòng:</label
+            ><select id="phong-loai" class="form-input mt-1">
+              <option value="Thường">Thường</option>
+              <option value="VIP">VIP</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Sức chứa (người):</label
+            ><input type="number" id="phong-succhua" class="form-input mt-1" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Đơn giá (VND/giờ):</label
+            ><input type="number" id="phong-dongia" class="form-input mt-1" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Tình trạng:</label
+            ><select id="phong-trangthai" class="form-input mt-1">
+              <option value="Trống">Trống</option>
+              <option value="Đang hát">Đang hát</option>
+              <option value="Đang dọn dẹp">Đang dọn dẹp</option>
+            </select>
+          </div>
+        </div>
+        <div
+          id="phong-modal-footer"
+          class="flex justify-end space-x-3 mt-6"></div>
+      </div>
+    </div>
+
+    <!-- Modal Hóa Đơn Dịch Vụ -->
+    <div
+      id="hoadondv-modal"
+      class="modal-overlay fixed inset-0 bg-black/60 hidden justify-center items-center z-50 p-4 opacity-0">
+      <div
+        class="modal-content bg-white p-6 rounded-lg shadow-xl w-full max-w-4xl transform scale-95 opacity-0 border border-gray-200">
+        <div
+          class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+          <h3 class="text-xl font-bold text-gray-800">Tạo Hóa Đơn Dịch Vụ</h3>
+          <button
+            onclick="closeHoaDonDVModal()"
+            class="text-gray-400 hover:text-gray-700 text-3xl">
+            &times;
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Cột nhập thông tin -->
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Mã phiếu thuê:</label
+              ><input
+                type="text"
+                id="hddv-maphieu"
+                class="form-input mt-1 bg-gray-200"
+                disabled />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Số phòng:</label
+              ><input
+                type="text"
+                id="hddv-sophong"
+                class="form-input mt-1 bg-gray-200"
+                disabled />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Tên dịch vụ:</label
+              >
+              <select
+                id="hddv-tendichvu"
+                class="form-input mt-1"
+                onchange="updateDVPrice()"></select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Số lượng:</label
+              ><input
+                type="number"
+                id="hddv-soluong"
+                value="1"
+                min="1"
+                class="form-input mt-1"
+                onchange="updateDVPrice()" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Giá:</label
+              ><input
+                type="text"
+                id="hddv-gia"
+                class="form-input mt-1 bg-gray-200"
+                disabled />
+            </div>
+            <div class="pt-4 flex gap-2">
+              <button class="btn btn-primary" onclick="addServiceToBill()">
+                Thêm
+              </button>
+              <button class="btn btn-danger" onclick="removeServiceFromBill()">
+                Xoá
+              </button>
+            </div>
+          </div>
+          <!-- Cột hiển thị chi tiết -->
+          <div class="bg-gray-50 p-4 rounded-lg border">
+            <h4 class="font-semibold text-gray-700 mb-2">Chi tiết hóa đơn</h4>
+            <div class="overflow-y-auto h-48">
+              <table class="min-w-full">
+                <thead class="bg-gray-200 sticky top-0">
+                  <tr>
+                    <th class="th text-xs">Tên Dịch Vụ</th>
+                    <th class="th text-xs">Số Lượng</th>
+                    <th class="th text-xs">Thành Tiền</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="hddv-chitiet-body"
+                  class="divide-y divide-gray-200"></tbody>
+              </table>
+            </div>
+            <div
+              class="mt-4 pt-4 border-t-2 border-dashed flex justify-between items-center">
+              <span class="text-lg font-bold">Tổng tiền:</span>
+              <span id="hddv-tongtien" class="text-xl font-bold text-red-600"
+                >0 đ</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end space-x-3 mt-6">
+          <button class="btn btn-secondary" onclick="closeHoaDonDVModal()">
+            Hủy bỏ
+          </button>
+          <button class="btn btn-success">Lưu Hóa Đơn</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa Dịch Vụ -->
+    <div
+      id="dichvu-modal"
+      class="modal-overlay fixed inset-0 bg-black/60 hidden justify-center items-center z-50 p-4 opacity-0">
+      <div
+        class="modal-content bg-white p-6 rounded-lg shadow-xl w-full max-w-md transform scale-95 opacity-0 border border-gray-200">
+        <div
+          class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+          <h3 id="dichvu-modal-title" class="text-xl font-bold text-gray-800">
+            Thêm Dịch Vụ Mới
+          </h3>
+          <button
+            onclick="closeDichVuModal()"
+            class="text-gray-400 hover:text-gray-700 text-3xl">
+            &times;
+          </button>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Mã Dịch Vụ:</label
+            ><input type="text" id="dv-ma" class="form-input mt-1" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Tên Dịch Vụ:</label
+            ><input type="text" id="dv-ten" class="form-input mt-1" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700"
+              >Đơn giá:</label
+            ><input type="number" id="dv-gia" class="form-input mt-1" />
+          </div>
+        </div>
+        <div
+          id="dichvu-modal-footer"
+          class="flex justify-end space-x-3 mt-6"></div>
+      </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa Nhân Viên -->
+    <div
+      id="nhanvien-modal"
+      class="modal-overlay fixed inset-0 bg-black/60 hidden justify-center items-center z-50 p-4 opacity-0">
+      <div
+        class="modal-content bg-white p-6 rounded-lg shadow-xl w-full max-w-lg transform scale-95 opacity-0 border border-gray-200">
+        <div
+          class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+          <h3 id="nhanvien-modal-title" class="text-xl font-bold text-gray-800">
+            Thêm Nhân Viên Mới
+          </h3>
+          <button
+            onclick="closeNhanVienModal()"
+            class="text-gray-400 hover:text-gray-700 text-3xl">
+            &times;
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium">Mã NV:</label
+              ><input type="text" id="nv-ma" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Họ Tên:</label
+              ><input type="text" id="nv-hoten" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Chức vụ:</label
+              ><input type="text" id="nv-chucvu" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Tài khoản:</label
+              ><input type="text" id="nv-taikhoan" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Mật khẩu:</label
+              ><input type="password" id="nv-matkhau" class="form-input mt-1" />
+            </div>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium">Giới tính:</label>
+              <div class="mt-1 flex space-x-4">
+                <label
+                  ><input
+                    type="radio"
+                    id="nv-gioitinh-nam"
+                    name="nv-gioitinh"
+                    value="Nam" />
+                  Nam</label
+                ><label
+                  ><input
+                    type="radio"
+                    id="nv-gioitinh-nu"
+                    name="nv-gioitinh"
+                    value="Nữ" />
+                  Nữ</label
+                >
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Số điện thoại:</label
+              ><input type="tel" id="nv-sdt" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Ngày sinh:</label
+              ><input type="date" id="nv-ngaysinh" class="form-input mt-1" />
+            </div>
+          </div>
+        </div>
+        <div
+          id="nhanvien-modal-footer"
+          class="flex justify-end space-x-3 mt-6"></div>
+      </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa Khách Hàng -->
+    <div
+      id="khachhang-modal"
+      class="modal-overlay fixed inset-0 bg-black/60 hidden justify-center items-center z-50 p-4 opacity-0">
+      <div
+        class="modal-content bg-white p-6 rounded-lg shadow-xl w-full max-w-lg transform scale-95 opacity-0 border border-gray-200">
+        <div
+          class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+          <h3
+            id="khachhang-modal-title"
+            class="text-xl font-bold text-gray-800">
+            Thêm Khách Hàng Mới
+          </h3>
+          <button
+            onclick="closeKhachHangModal()"
+            class="text-gray-400 hover:text-gray-700 text-3xl">
+            &times;
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium">Mã KH:</label
+              ><input type="text" id="kh-ma" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Họ Tên:</label
+              ><input type="text" id="kh-hoten" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">CCCD:</label
+              ><input type="text" id="kh-cccd" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Địa chỉ:</label
+              ><input type="text" id="kh-diachi" class="form-input mt-1" />
+            </div>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium">Giới tính:</label>
+              <div class="mt-1 flex space-x-4">
+                <label
+                  ><input
+                    type="radio"
+                    id="kh-gioitinh-nam"
+                    name="kh-gioitinh"
+                    value="Nam" />
+                  Nam</label
+                ><label
+                  ><input
+                    type="radio"
+                    id="kh-gioitinh-nu"
+                    name="kh-gioitinh"
+                    value="Nữ" />
+                  Nữ</label
+                >
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Số điện thoại:</label
+              ><input type="tel" id="kh-sdt" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Ngày sinh:</label
+              ><input type="date" id="kh-ngaysinh" class="form-input mt-1" />
+            </div>
+          </div>
+        </div>
+        <div
+          id="khachhang-modal-footer"
+          class="flex justify-end space-x-3 mt-6"></div>
+      </div>
+    </div>
+
+    <!-- Modal Tìm Kiếm Phòng -->
+    <div
+      id="timkiem-phong-modal"
+      class="modal-overlay fixed inset-0 bg-black/60 hidden justify-center items-center z-50 p-4 opacity-0">
+      <div
+        class="modal-content bg-white p-6 rounded-lg shadow-xl w-full max-w-2xl transform scale-95 opacity-0 border border-gray-200">
+        <div
+          class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+          <h3 class="text-xl font-bold text-gray-800">Kiểm tra & Chọn phòng</h3>
+          <button
+            onclick="closeTimKiemPhongModal()"
+            class="text-gray-400 hover:text-gray-700 text-3xl">
+            &times;
+          </button>
+        </div>
+        <div class="bg-gray-100 p-4 rounded-lg border">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Loại phòng:</label
+              ><select id="search-loai" class="form-input mt-1">
+                <option value="Tất cả">Tất cả</option>
+                <option value="Thường">Thường</option>
+                <option value="VIP">VIP</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Sức chứa (tối thiểu):</label
+              ><input
+                type="number"
+                id="search-succhua"
+                class="form-input mt-1"
+                placeholder="VD: 5" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Đơn giá (tối đa):</label
+              ><input
+                type="number"
+                id="search-dongia"
+                class="form-input mt-1"
+                placeholder="VD: 500000" />
+            </div>
+            <button class="btn btn-primary" onclick="findAvailableRooms()">
+              Tìm phòng
+            </button>
+          </div>
+        </div>
+        <div id="search-results-container" class="mt-4">
+          <h4 class="font-semibold text-gray-700 mb-2">Phòng trống phù hợp:</h4>
+          <div
+            id="search-results"
+            class="max-h-60 overflow-y-auto space-y-2 p-2 bg-gray-50 rounded"></div>
+        </div>
+        <div class="flex justify-end space-x-3 mt-6">
+          <button class="btn btn-secondary" onclick="closeTimKiemPhongModal()">
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Lập Phiếu Thuê -->
+    <div
+      id="lap-phieu-thue-modal"
+      class="modal-overlay fixed inset-0 bg-black/60 hidden justify-center items-center z-50 p-4 opacity-0">
+      <div
+        class="modal-content bg-white p-6 rounded-lg shadow-xl w-full max-w-2xl transform scale-95 opacity-0 border border-gray-200">
+        <div
+          class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+          <h3 class="text-xl font-bold text-gray-800">Lập Phiếu Thuê Phòng</h3>
+          <button
+            onclick="closeLapPhieuThueModal()"
+            class="text-gray-400 hover:text-gray-700 text-3xl">
+            &times;
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Cột thông tin phiếu -->
+          <div class="space-y-4">
+            <h4 class="font-semibold text-gray-700 border-b pb-1">
+              Thông tin phiếu
+            </h4>
+            <div>
+              <label class="block text-sm font-medium text-gray-500"
+                >Mã phiếu thuê:</label
+              ><input
+                type="text"
+                id="lpt-maphieu"
+                class="form-input mt-1 bg-gray-200"
+                disabled />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-500"
+                >Ngày lập:</label
+              ><input
+                type="text"
+                id="lpt-ngaylap"
+                class="form-input mt-1 bg-gray-200"
+                disabled />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-500"
+                >Số phòng:</label
+              ><input
+                type="text"
+                id="lpt-sophong"
+                class="form-input mt-1 bg-gray-200"
+                disabled />
+            </div>
+          </div>
+          <!-- Cột thông tin khách hàng -->
+          <div class="space-y-4">
+            <h4 class="font-semibold text-gray-700 border-b pb-1">
+              Thông tin khách hàng
+            </h4>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Mã khách hàng:</label
+              >
+              <div class="flex gap-2">
+                <input type="text" id="lpt-makh" class="form-input" /><button
+                  class="btn btn-secondary px-3 py-2 text-sm"
+                  onclick="timKhachHang()">
+                  Tìm
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Tên khách hàng:</label
+              ><input type="text" id="lpt-tenkh" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Số CMND/CCCD:</label
+              ><input type="text" id="lpt-cmnd" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Địa chỉ:</label
+              ><input type="text" id="lpt-diachi" class="form-input mt-1" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700"
+                >Số tiền đặt trước (VND):</label
+              ><input
+                type="number"
+                id="lpt-datcoc"
+                class="form-input mt-1"
+                value="0" />
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end space-x-3 mt-6">
+          <button class="btn btn-secondary" onclick="closeLapPhieuThueModal()">
+            Hủy
+          </button>
+          <button class="btn btn-primary" onclick="xacNhanTaoPhieu()">
+            Xác nhận tạo phiếu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // --- DATA GIẢ LẬP ---
+      let phongData = [
+        {
+          id: "P101",
+          loai: "VIP",
+          sucChua: 15,
+          donGia: 300000,
+          trangThai: "Trống",
+        },
+        {
+          id: "P102",
+          loai: "Thường",
+          sucChua: 10,
+          donGia: 180000,
+          trangThai: "Đang hát",
+        },
+        {
+          id: "P201",
+          loai: "VIP",
+          sucChua: 20,
+          donGia: 450000,
+          trangThai: "Đang dọn dẹp",
+        },
+        {
+          id: "P202",
+          loai: "Thường",
+          sucChua: 8,
+          donGia: 150000,
+          trangThai: "Trống",
+        },
+      ];
+      let dichVuData = [
+        { id: "DV001", ten: "Bia Tiger", gia: 25000 },
+        { id: "DV002", ten: "Trái cây dĩa", gia: 150000 },
+        { id: "DV003", ten: "Khăn lạnh", gia: 5000 },
+      ];
+      let nhanVienData = [
+        {
+          id: "NV01",
+          hoTen: "Nguyễn Văn An",
+          chucVu: "Quản lý",
+          gioiTinh: "Nam",
+          sdt: "0901234567",
+          ngaySinh: "1990-01-15",
+          taiKhoan: "admin",
+        },
+        {
+          id: "NV02",
+          hoTen: "Trần Thị Bình",
+          chucVu: "Thu ngân",
+          gioiTinh: "Nữ",
+          sdt: "0912345678",
+          ngaySinh: "1995-05-20",
+          taiKhoan: "thungan",
+        },
+      ];
+      let khachHangData = [
+        {
+          id: "KH001",
+          hoTen: "Lê Thị Cẩm",
+          cccd: "123456789",
+          gioiTinh: "Nữ",
+          sdt: "0987654321",
+          diaChi: "Hà Nội",
+          ngaySinh: "1998-10-22",
+        },
+      ];
+      let phieuThueData = [
+        {
+          id: "PT12345",
+          soPhong: "P102",
+          maKH: "KH001",
+          thoiGianThue: 3,
+          dsDichVu: [
+            { maDV: "DV001", soLuong: 10 },
+            { maDV: "DV002", soLuong: 1 },
+          ],
+        },
+      ];
+      let hoaDonData = [
+        {
+          maHD: "HD001",
+          ngayLap: "2025-06-18",
+          tienPhong: 540000,
+          tienDV: 400000,
+          tongTien: 940000,
+        },
+        {
+          maHD: "HD002",
+          ngayLap: "2025-06-19",
+          tienPhong: 900000,
+          tienDV: 150000,
+          tongTien: 1050000,
+        },
+      ];
+      let hddvItems = [];
+
+      let selectedPhongId = null,
+        selectedDichVuId = null,
+        selectedNhanVienId = null,
+        selectedKhachHangId = null;
+
+      // --- HÀM RENDER ---
+      function renderAllTables() {
+        renderPhongTable();
+        renderDichVuTable();
+        renderNhanVienTable();
+        renderKhachHangTable();
+      }
+      function renderPhongTable() {
+        const tableBody = document.getElementById("phong-table-body");
+        if (!tableBody) return;
+        tableBody.innerHTML = "";
+        phongData.forEach((phong) => {
+          const trangThaiClass =
+            phong.trangThai === "Trống"
+              ? "bg-green-100 text-green-800"
+              : phong.trangThai === "Đang hát"
+              ? "bg-red-100 text-red-800"
+              : "bg-yellow-100 text-yellow-800";
+          const row = document.createElement("tr");
+          row.className = "cursor-pointer hover:bg-gray-100";
+          row.innerHTML = `<td class="td">${phong.id}</td><td class="td">${
+            phong.loai
+          }</td><td class="td">${
+            phong.sucChua
+          }</td><td class="td">${phong.donGia.toLocaleString(
+            "vi-VN"
+          )}</td><td class="td"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${trangThaiClass}">${
+            phong.trangThai
+          }</span></td>`;
+          row.onclick = () => selectPhong(phong.id, row);
+          tableBody.appendChild(row);
+        });
+      }
+      function renderDichVuTable() {
+        const tableBody = document.getElementById("dichvu-table-body");
+        if (!tableBody) return;
+        tableBody.innerHTML = "";
+        dichVuData.forEach((dv) => {
+          const row = document.createElement("tr");
+          row.className = "cursor-pointer hover:bg-gray-100";
+          row.innerHTML = `<td class="td">${dv.id}</td><td class="td">${
+            dv.ten
+          }</td><td class="td">${dv.gia.toLocaleString("vi-VN")} đ</td>`;
+          row.onclick = () => openDichVuModal("edit", dv.id);
+          tableBody.appendChild(row);
+        });
+      }
+      function renderNhanVienTable() {
+        const tableBody = document.getElementById("nhanvien-table-body");
+        if (!tableBody) return;
+        tableBody.innerHTML = "";
+        nhanVienData.forEach((nv) => {
+          const row = document.createElement("tr");
+          row.className = "cursor-pointer hover:bg-gray-100";
+          row.innerHTML = `<td class="td">${nv.id}</td><td class="td">${nv.hoTen}</td><td class="td">${nv.chucVu}</td><td class="td">${nv.gioiTinh}</td><td class="td">${nv.sdt}</td><td class="td">${nv.ngaySinh}</td>`;
+          row.onclick = () => openNhanVienModal("edit", nv.id);
+          tableBody.appendChild(row);
+        });
+      }
+      function renderKhachHangTable() {
+        const tableBody = document.getElementById("khachhang-table-body");
+        if (!tableBody) return;
+        tableBody.innerHTML = "";
+        khachHangData.forEach((kh) => {
+          const row = document.createElement("tr");
+          row.className = "cursor-pointer hover:bg-gray-100";
+          row.innerHTML = `<td class="td">${kh.id}</td><td class="td">${kh.hoTen}</td><td class="td">${kh.cccd}</td><td class="td">${kh.gioiTinh}</td><td class="td">${kh.sdt}</td><td class="td">${kh.diaChi}</td><td class="td">${kh.ngaySinh}</td>`;
+          row.onclick = () => openKhachHangModal("edit", kh.id);
+          tableBody.appendChild(row);
+        });
+      }
+
+      // --- CHỨC NĂNG CHUNG ---
+      function login() {
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("main-app").style.display = "flex";
+        showTab("phong-hat");
+        renderAllTables();
+      }
+      function logout() {
+        document.getElementById("main-app").style.display = "none";
+        document.getElementById("login-screen").style.display = "block";
+      }
+      function togglePasswordVisibility() {
+        const p = document.getElementById("password");
+        p.type = p.type === "password" ? "text" : "password";
+      }
+      function showTab(tabId) {
+        document
+          .querySelectorAll(".tab-content")
+          .forEach((c) => c.classList.add("hidden"));
+        document
+          .querySelectorAll(".tab-button")
+          .forEach((b) => b.classList.remove("active"));
+        const footer = document.getElementById("main-footer");
+        if (footer) {
+          footer.style.display = tabId === "phong-hat" ? "block" : "none";
+        }
+        document.getElementById(tabId).classList.remove("hidden");
+        document
+          .querySelector(`.tab-button[onclick="showTab('${tabId}')"]`)
+          .classList.add("active");
+      }
+
+      function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        setTimeout(() => {
+          modal.classList.remove("opacity-0");
+          modal
+            .querySelector(".modal-content")
+            .classList.remove("scale-95", "opacity-0");
+          modal.querySelector(".modal-content").classList.add("scale-100");
+        }, 10);
+      }
+      function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.classList.add("opacity-0");
+        modal.querySelector(".modal-content").classList.add("scale-95");
+        setTimeout(() => {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        }, 300);
+      }
+
+      // --- MODAL PHÒNG ---
+      function openPhongModal(mode, id = null) {
+        const title = document.getElementById("phong-modal-title");
+        const footer = document.getElementById("phong-modal-footer");
+        const maInput = document.getElementById("phong-ma");
+        selectedPhongId = id;
+        maInput.value = "";
+        document.getElementById("phong-loai").value = "Thường";
+        document.getElementById("phong-succhua").value = "10";
+        document.getElementById("phong-dongia").value = "150000";
+        document.getElementById("phong-trangthai").value = "Trống";
+        if (mode === "add") {
+          title.innerText = "Thêm Phòng Mới";
+          maInput.disabled = false;
+          footer.innerHTML = `<button class="btn btn-secondary" onclick="closePhongModal()">Hủy</button><button class="btn btn-primary" onclick="addPhong()">Lưu</button>`;
+        } else {
+          title.innerText = "Sửa Thông Tin Phòng";
+          maInput.disabled = true;
+          const phong = phongData.find((p) => p.id === id);
+          maInput.value = phong.id;
+          document.getElementById("phong-loai").value = phong.loai;
+          document.getElementById("phong-succhua").value = phong.sucChua;
+          document.getElementById("phong-dongia").value = phong.donGia;
+          document.getElementById("phong-trangthai").value = phong.trangThai;
+          footer.innerHTML = `<button class="btn btn-danger" onclick="deletePhong()"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg><span>Xóa</span></button><button class="btn btn-success" onclick="updatePhong()">Lưu thay đổi</button>`;
+        }
+        openModal("phong-modal");
+      }
+      function closePhongModal() {
+        closeModal("phong-modal");
+      }
+
+      // --- CRUD PHÒNG ---
+      function selectPhong(phongId, rowElement) {
+        const oldSelectedRow = document.querySelector(
+          "#phong-table-body .table-row-selected"
+        );
+        if (oldSelectedRow)
+          oldSelectedRow.classList.remove("table-row-selected");
+        rowElement.classList.add("table-row-selected");
+        selectedPhongId = phongId;
+        const phong = phongData.find((p) => p.id === phongId);
+        document.getElementById("btn-tinh-tien").disabled =
+          phong.trangThai !== "Đang hát";
+      }
+      function addPhong() {
+        const id = document.getElementById("phong-ma").value.trim();
+        const loai = document.getElementById("phong-loai").value;
+        const sucChua = document.getElementById("phong-succhua").value;
+        const donGia = document.getElementById("phong-dongia").value;
+        const trangThai = document.getElementById("phong-trangthai").value;
+        if (!id || !loai || !sucChua || !donGia) {
+          alert("Vui lòng nhập đầy đủ thông tin!");
+          return;
+        }
+        if (phongData.some((p) => p.id === id)) {
+          alert("Mã phòng đã tồn tại!");
+          return;
+        }
+        phongData.push({
+          id,
+          loai,
+          sucChua: parseInt(sucChua),
+          donGia: parseInt(donGia),
+          trangThai,
+        });
+        renderPhongTable();
+        closePhongModal();
+      }
+      function updatePhong() {
+        if (!selectedPhongId) return;
+        const loai = document.getElementById("phong-loai").value;
+        const sucChua = document.getElementById("phong-succhua").value;
+        const donGia = document.getElementById("phong-dongia").value;
+        const trangThai = document.getElementById("phong-trangthai").value;
+        if (!loai || !sucChua || !donGia) {
+          alert("Vui lòng nhập đầy đủ thông tin!");
+          return;
+        }
+        const phongIndex = phongData.findIndex((p) => p.id === selectedPhongId);
+        phongData[phongIndex] = {
+          ...phongData[phongIndex],
+          loai,
+          sucChua: parseInt(sucChua),
+          donGia: parseInt(donGia),
+          trangThai,
+        };
+        renderPhongTable();
+        closePhongModal();
+      }
+      function deletePhong() {
+        if (
+          !selectedPhongId ||
+          !confirm(`Bạn có chắc muốn xoá phòng ${selectedPhongId}?`)
+        )
+          return;
+        phongData = phongData.filter((p) => p.id !== selectedPhongId);
+        renderPhongTable();
+        closePhongModal();
+      }
+
+      // --- MODAL DỊCH VỤ ---
+      function openDichVuModal(mode, id = null) {
+        const title = document.getElementById("dichvu-modal-title");
+        const footer = document.getElementById("dichvu-modal-footer");
+        const maInput = document.getElementById("dv-ma");
+        selectedDichVuId = id;
+        maInput.value = "";
+        document.getElementById("dv-ten").value = "";
+        document.getElementById("dv-gia").value = "";
+        if (mode === "add") {
+          title.innerText = "Thêm Dịch Vụ Mới";
+          maInput.disabled = false;
+          footer.innerHTML = `<button class="btn btn-secondary" onclick="closeDichVuModal()">Hủy</button><button class="btn btn-primary" onclick="addDichVu()">Lưu</button>`;
+        } else {
+          title.innerText = "Sửa Thông Tin Dịch Vụ";
+          maInput.disabled = true;
+          const dv = dichVuData.find((d) => d.id === id);
+          maInput.value = dv.id;
+          document.getElementById("dv-ten").value = dv.ten;
+          document.getElementById("dv-gia").value = dv.gia;
+          footer.innerHTML = `<button class="btn btn-danger" onclick="deleteDichVu()"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg><span>Xóa</span></button><button class="btn btn-success" onclick="updateDichVu()">Lưu thay đổi</button>`;
+        }
+        openModal("dichvu-modal");
+      }
+      function closeDichVuModal() {
+        closeModal("dichvu-modal");
+      }
+
+      // --- CRUD DỊCH VỤ ---
+      function addDichVu() {
+        const id = document.getElementById("dv-ma").value.trim();
+        const ten = document.getElementById("dv-ten").value.trim();
+        const gia = document.getElementById("dv-gia").value;
+        if (!id || !ten || !gia) {
+          alert("Vui lòng nhập đầy đủ thông tin!");
+          return;
+        }
+        if (dichVuData.some((d) => d.id === id)) {
+          alert("Mã dịch vụ đã tồn tại!");
+          return;
+        }
+        dichVuData.push({ id, ten, gia: parseInt(gia) });
+        renderDichVuTable();
+        closeDichVuModal();
+      }
+      function updateDichVu() {
+        if (!selectedDichVuId) return;
+        const ten = document.getElementById("dv-ten").value.trim();
+        const gia = document.getElementById("dv-gia").value;
+        if (!ten || !gia) {
+          alert("Vui lòng nhập đầy đủ thông tin!");
+          return;
+        }
+        const dvIndex = dichVuData.findIndex((d) => d.id === selectedDichVuId);
+        dichVuData[dvIndex].ten = ten;
+        dichVuData[dvIndex].gia = parseInt(gia);
+        renderDichVuTable();
+        closeDichVuModal();
+      }
+      function deleteDichVu() {
+        if (
+          !selectedDichVuId ||
+          !confirm(`Bạn có chắc muốn xoá dịch vụ ${selectedDichVuId}?`)
+        )
+          return;
+        dichVuData = dichVuData.filter((d) => d.id !== selectedDichVuId);
+        renderDichVuTable();
+        closeDichVuModal();
+      }
+
+      // --- CRUD NHÂN VIÊN ---
+      function openNhanVienModal(mode, id = null) {
+        const title = document.getElementById("nhanvien-modal-title");
+        const footer = document.getElementById("nhanvien-modal-footer");
+        const maInput = document.getElementById("nv-ma");
+        selectedNhanVienId = id;
+        [
+          "nv-ma",
+          "nv-hoten",
+          "nv-chucvu",
+          "nv-taikhoan",
+          "nv-matkhau",
+          "nv-sdt",
+          "nv-ngaysinh",
+        ].forEach((fid) => (document.getElementById(fid).value = ""));
+        document.getElementById("nv-gioitinh-nam").checked = true;
+        if (mode === "add") {
+          title.innerText = "Thêm Nhân Viên Mới";
+          maInput.disabled = false;
+          footer.innerHTML = `<button class="btn btn-secondary" onclick="closeNhanVienModal()">Hủy</button><button class="btn btn-primary" onclick="addNhanVien()">Lưu</button>`;
+        } else {
+          title.innerText = "Sửa Thông Tin Nhân Viên";
+          maInput.disabled = true;
+          const nv = nhanVienData.find((n) => n.id === id);
+          maInput.value = nv.id;
+          document.getElementById("nv-hoten").value = nv.hoTen;
+          document.getElementById("nv-chucvu").value = nv.chucVu;
+          document.getElementById("nv-taikhoan").value = nv.taiKhoan;
+          document.getElementById("nv-matkhau").value = "********";
+          document.getElementById("nv-sdt").value = nv.sdt;
+          document.getElementById("nv-ngaysinh").value = nv.ngaySinh;
+          if (nv.gioiTinh === "Nữ")
+            document.getElementById("nv-gioitinh-nu").checked = true;
+          else document.getElementById("nv-gioitinh-nam").checked = true;
+          footer.innerHTML = `<button class="btn btn-danger" onclick="deleteNhanVien()"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg><span>Xóa</span></button><button class="btn btn-success" onclick="updateNhanVien()">Lưu thay đổi</button>`;
+        }
+        openModal("nhanvien-modal");
+      }
+      function closeNhanVienModal() {
+        closeModal("nhanvien-modal");
+      }
+      function addNhanVien() {
+        const nv = {
+          id: document.getElementById("nv-ma").value.trim(),
+          hoTen: document.getElementById("nv-hoten").value.trim(),
+          chucVu: document.getElementById("nv-chucvu").value.trim(),
+          taiKhoan: document.getElementById("nv-taikhoan").value.trim(),
+          sdt: document.getElementById("nv-sdt").value.trim(),
+          ngaySinh: document.getElementById("nv-ngaysinh").value,
+          gioiTinh: document.querySelector('input[name="nv-gioitinh"]:checked')
+            .value,
+        };
+        if (!nv.id || !nv.hoTen || !nv.chucVu || !nv.taiKhoan) {
+          alert("Vui lòng nhập các trường bắt buộc!");
+          return;
+        }
+        if (nhanVienData.some((n) => n.id === nv.id)) {
+          alert("Mã nhân viên đã tồn tại!");
+          return;
+        }
+        nhanVienData.push(nv);
+        renderNhanVienTable();
+        closeNhanVienModal();
+      }
+      function updateNhanVien() {
+        if (!selectedNhanVienId) return;
+        const nvIndex = nhanVienData.findIndex(
+          (n) => n.id === selectedNhanVienId
+        );
+        const nv = {
+          id: selectedNhanVienId,
+          hoTen: document.getElementById("nv-hoten").value.trim(),
+          chucVu: document.getElementById("nv-chucvu").value.trim(),
+          taiKhoan: document.getElementById("nv-taikhoan").value.trim(),
+          sdt: document.getElementById("nv-sdt").value.trim(),
+          ngaySinh: document.getElementById("nv-ngaysinh").value,
+          gioiTinh: document.querySelector('input[name="nv-gioitinh"]:checked')
+            .value,
+        };
+        if (!nv.hoTen || !nv.chucVu || !nv.taiKhoan) {
+          alert("Vui lòng nhập các trường bắt buộc!");
+          return;
+        }
+        nhanVienData[nvIndex] = nv;
+        renderNhanVienTable();
+        closeNhanVienModal();
+      }
+      function deleteNhanVien() {
+        if (
+          !selectedNhanVienId ||
+          !confirm(`Bạn có chắc muốn xoá nhân viên ${selectedNhanVienId}?`)
+        )
+          return;
+        nhanVienData = nhanVienData.filter((n) => n.id !== selectedNhanVienId);
+        renderNhanVienTable();
+        closeNhanVienModal();
+      }
+
+      // --- CRUD KHÁCH HÀNG ---
+      function openKhachHangModal(mode, id = null) {
+        const title = document.getElementById("khachhang-modal-title");
+        const footer = document.getElementById("khachhang-modal-footer");
+        const maInput = document.getElementById("kh-ma");
+        selectedKhachHangId = id;
+        [
+          "kh-ma",
+          "kh-hoten",
+          "kh-cccd",
+          "kh-diachi",
+          "kh-sdt",
+          "kh-ngaysinh",
+        ].forEach((fid) => (document.getElementById(fid).value = ""));
+        document.getElementById("kh-gioitinh-nam").checked = true;
+        if (mode === "add") {
+          title.innerText = "Thêm Khách Hàng Mới";
+          maInput.disabled = false;
+          footer.innerHTML = `<button class="btn btn-secondary" onclick="closeKhachHangModal()">Hủy</button><button class="btn btn-primary" onclick="addKhachHang()">Lưu</button>`;
+        } else {
+          title.innerText = "Sửa Thông Tin Khách Hàng";
+          maInput.disabled = true;
+          const kh = khachHangData.find((k) => k.id === id);
+          maInput.value = kh.id;
+          document.getElementById("kh-hoten").value = kh.hoTen;
+          document.getElementById("kh-cccd").value = kh.cccd;
+          document.getElementById("kh-diachi").value = kh.diaChi;
+          document.getElementById("kh-sdt").value = kh.sdt;
+          document.getElementById("kh-ngaysinh").value = kh.ngaySinh;
+          if (kh.gioiTinh === "Nữ")
+            document.getElementById("kh-gioitinh-nu").checked = true;
+          else document.getElementById("kh-gioitinh-nam").checked = true;
+          footer.innerHTML = `<button class="btn btn-danger" onclick="deleteKhachHang()"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg><span>Xóa</span></button><button class="btn btn-success" onclick="updateKhachHang()">Lưu thay đổi</button>`;
+        }
+        openModal("khachhang-modal");
+      }
+      function closeKhachHangModal() {
+        closeModal("khachhang-modal");
+      }
+      function addKhachHang() {
+        const kh = {
+          id: document.getElementById("kh-ma").value.trim(),
+          hoTen: document.getElementById("kh-hoten").value.trim(),
+          cccd: document.getElementById("kh-cccd").value.trim(),
+          diaChi: document.getElementById("kh-diachi").value.trim(),
+          sdt: document.getElementById("kh-sdt").value.trim(),
+          ngaySinh: document.getElementById("kh-ngaysinh").value,
+          gioiTinh: document.querySelector('input[name="kh-gioitinh"]:checked')
+            .value,
+        };
+        if (!kh.id || !kh.hoTen || !kh.cccd) {
+          alert("Vui lòng nhập Mã KH, Họ Tên và CCCD!");
+          return;
+        }
+        if (khachHangData.some((k) => k.id === kh.id)) {
+          alert("Mã khách hàng đã tồn tại!");
+          return;
+        }
+        khachHangData.push(kh);
+        renderKhachHangTable();
+        closeKhachHangModal();
+      }
+      function updateKhachHang() {
+        if (!selectedKhachHangId) return;
+        const khIndex = khachHangData.findIndex(
+          (k) => k.id === selectedKhachHangId
+        );
+        const kh = {
+          id: selectedKhachHangId,
+          hoTen: document.getElementById("kh-hoten").value.trim(),
+          cccd: document.getElementById("kh-cccd").value.trim(),
+          diaChi: document.getElementById("kh-diachi").value.trim(),
+          sdt: document.getElementById("kh-sdt").value.trim(),
+          ngaySinh: document.getElementById("kh-ngaysinh").value,
+          gioiTinh: document.querySelector('input[name="kh-gioitinh"]:checked')
+            .value,
+        };
+        if (!kh.hoTen || !kh.cccd) {
+          alert("Vui lòng nhập Họ Tên và CCCD!");
+          return;
+        }
+        khachHangData[khIndex] = kh;
+        renderKhachHangTable();
+        closeKhachHangModal();
+      }
+      function deleteKhachHang() {
+        if (
+          !selectedKhachHangId ||
+          !confirm(`Bạn có chắc muốn xoá khách hàng ${selectedKhachHangId}?`)
+        )
+          return;
+        khachHangData = khachHangData.filter(
+          (k) => k.id !== selectedKhachHangId
+        );
+        renderKhachHangTable();
+        closeKhachHangModal();
+      }
+
+      // --- THANH TOÁN ---
+      function loadThanhToanInfo() {
+        const maPhieu = document.getElementById("tt-maphieu").value;
+        const phieu = phieuThueData.find((pt) => pt.id === maPhieu);
+        if (!phieu) {
+          alert("Không tìm thấy mã phiếu thuê!");
+          [
+            "tt-sophong",
+            "tt-tenkh",
+            "tt-thoigian",
+            "tt-tienphong",
+            "tt-tiendv",
+            "tt-tongtien",
+          ].forEach((id) => (document.getElementById(id).value = ""));
+          document.getElementById("tt-dichvu-body").innerHTML = "";
+          return;
+        }
+        const phong = phongData.find((p) => p.id === phieu.soPhong);
+        const khach = khachHangData.find((kh) => kh.id === phieu.maKH);
+        document.getElementById("tt-sophong").value = phong.id;
+        document.getElementById("tt-tenkh").value = khach.hoTen;
+        document.getElementById("tt-thoigian").value = phieu.thoiGianThue;
+        const tienPhong = phong.donGia * phieu.thoiGianThue;
+        let tienDV = 0;
+        const dvBody = document.getElementById("tt-dichvu-body");
+        dvBody.innerHTML = "";
+        phieu.dsDichVu.forEach((dvItem) => {
+          const dichVu = dichVuData.find((dv) => dv.id === dvItem.maDV);
+          const thanhTien = dichVu.gia * dvItem.soLuong;
+          tienDV += thanhTien;
+          const row = document.createElement("tr");
+          row.innerHTML = `<td class="td">${dichVu.ten}</td><td class="td">${
+            dvItem.soLuong
+          }</td><td class="td">${thanhTien.toLocaleString("vi-VN")} đ</td>`;
+          dvBody.appendChild(row);
+        });
+        document.getElementById("tt-tienphong").value =
+          tienPhong.toLocaleString("vi-VN") + " đ";
+        document.getElementById("tt-tiendv").value =
+          tienDV.toLocaleString("vi-VN") + " đ";
+        document.getElementById("tt-tongtien").value =
+          (tienPhong + tienDV).toLocaleString("vi-VN") + " đ";
+      }
+
+      // --- BÁO CÁO ---
+      function generateReport() {
+        const fromDate = document.getElementById("bc-tungay").value;
+        const toDate = document.getElementById("bc-denngay").value;
+        if (!fromDate || !toDate) {
+          alert("Vui lòng chọn đầy đủ khoảng thời gian báo cáo.");
+          return;
+        }
+        const filteredHoaDon = hoaDonData; // Giả lập lọc
+        let totalRevenue = 0,
+          roomRevenue = 0,
+          serviceRevenue = 0;
+        const reportBody = document.getElementById("bc-table-body");
+        reportBody.innerHTML = "";
+        filteredHoaDon.forEach((hd) => {
+          totalRevenue += hd.tongTien;
+          roomRevenue += hd.tienPhong;
+          serviceRevenue += hd.tienDV;
+          const row = document.createElement("tr");
+          row.innerHTML = `<td class="td">${hd.maHD}</td><td class="td">${
+            hd.ngayLap
+          }</td><td class="td">${hd.tienPhong.toLocaleString(
+            "vi-VN"
+          )} đ</td><td class="td">${hd.tienDV.toLocaleString(
+            "vi-VN"
+          )} đ</td><td class="td font-bold">${hd.tongTien.toLocaleString(
+            "vi-VN"
+          )} đ</td>`;
+          reportBody.appendChild(row);
+        });
+        document.getElementById("bc-tongdoanhthu").innerText =
+          totalRevenue.toLocaleString("vi-VN") + " đ";
+        document.getElementById("bc-doanhthuphong").innerText =
+          roomRevenue.toLocaleString("vi-VN") + " đ";
+        document.getElementById("bc-doanhthudv").innerText =
+          serviceRevenue.toLocaleString("vi-VN") + " đ";
+        document.getElementById("report-results").classList.remove("hidden");
+      }
+
+      // --- CHỨC NĂNG MỚI: TẠO PHIẾU THUÊ & HÓA ĐƠN DV ---
+      function openTimKiemPhongModal() {
+        document.getElementById("search-results").innerHTML =
+          '<p class="text-gray-500 text-center">Vui lòng nhập tiêu chí và nhấn "Tìm phòng".</p>';
+        openModal("timkiem-phong-modal");
+      }
+      function closeTimKiemPhongModal() {
+        closeModal("timkiem-phong-modal");
+      }
+      function findAvailableRooms() {
+        const loai = document.getElementById("search-loai").value;
+        const sucChua =
+          parseInt(document.getElementById("search-succhua").value) || 0;
+        const donGia =
+          parseInt(document.getElementById("search-dongia").value) || 0;
+        const availableRooms = phongData.filter(
+          (p) =>
+            p.trangThai === "Trống" &&
+            (loai === "Tất cả" || p.loai === loai) &&
+            p.sucChua >= sucChua &&
+            (donGia === 0 || p.donGia <= donGia)
+        );
+        const resultsContainer = document.getElementById("search-results");
+        resultsContainer.innerHTML = "";
+        if (availableRooms.length > 0) {
+          availableRooms.forEach((phong) => {
+            const roomCard = document.createElement("div");
+            roomCard.className =
+              "p-3 bg-white border rounded-lg flex justify-between items-center cursor-pointer hover:bg-blue-50";
+            roomCard.innerHTML = `<div><p class="font-bold text-blue-600">${
+              phong.id
+            } - ${phong.loai}</p><p class="text-sm text-gray-600">Sức chứa: ${
+              phong.sucChua
+            } người - Giá: ${phong.donGia.toLocaleString(
+              "vi-VN"
+            )} đ/giờ</p></div><button class="btn btn-success py-1.5 px-3 text-sm">Chọn</button>`;
+            roomCard.querySelector("button").onclick = () =>
+              openLapPhieuThueForm(phong.id);
+            resultsContainer.appendChild(roomCard);
+          });
+        } else {
+          resultsContainer.innerHTML =
+            '<p class="text-center text-red-500 font-semibold p-4">Không tìm thấy phòng trống nào phù hợp.</p>';
+        }
+      }
+      function openLapPhieuThueForm(phongId) {
+        closeTimKiemPhongModal();
+        [
+          "lpt-makh",
+          "lpt-tenkh",
+          "lpt-cmnd",
+          "lpt-diachi",
+          "lpt-datcoc",
+        ].forEach((id) => (document.getElementById(id).value = ""));
+        document.getElementById("lpt-maphieu").value = `PT${Date.now()}`;
+        document.getElementById("lpt-ngaylap").value =
+          new Date().toLocaleDateString("vi-VN");
+        document.getElementById("lpt-sophong").value = phongId;
+        openModal("lap-phieu-thue-modal");
+      }
+      function closeLapPhieuThueModal() {
+        closeModal("lap-phieu-thue-modal");
+      }
+      function timKhachHang() {
+        const maKH = document.getElementById("lpt-makh").value.trim();
+        const khach = khachHangData.find((kh) => kh.id === maKH);
+        if (khach) {
+          document.getElementById("lpt-tenkh").value = kh.hoTen;
+          document.getElementById("lpt-cmnd").value = kh.cccd;
+          document.getElementById("lpt-diachi").value = kh.diaChi;
+        } else {
+          alert(
+            "Không tìm thấy khách hàng! Bạn có thể nhập thông tin khách hàng mới."
+          );
+          ["lpt-tenkh", "lpt-cmnd", "lpt-diachi"].forEach(
+            (id) => (document.getElementById(id).value = "")
+          );
+        }
+      }
+      function xacNhanTaoPhieu() {
+        const newPhieu = {
+          id: document.getElementById("lpt-maphieu").value,
+          ngayTao: document.getElementById("lpt-ngaylap").value,
+          soPhong: document.getElementById("lpt-sophong").value,
+          maKH: document.getElementById("lpt-makh").value.trim(),
+          tenKH: document.getElementById("lpt-tenkh").value.trim(),
+          cmnd: document.getElementById("lpt-cmnd").value.trim(),
+          diaChi: document.getElementById("lpt-diachi").value.trim(),
+          datCoc: parseInt(document.getElementById("lpt-datcoc").value) || 0,
+        };
+        if (!newPhieu.maKH || !newPhieu.tenKH || !newPhieu.cmnd) {
+          alert("Vui lòng nhập đầy đủ thông tin khách hàng.");
+          return;
+        }
+        const phongIndex = phongData.findIndex(
+          (p) => p.id === newPhieu.soPhong
+        );
+        phongData[phongIndex].trangThai = "Đang hát";
+        phieuThueData.push(newPhieu);
+        console.log("Phiếu thuê mới:", newPhieu);
+        renderPhongTable();
+        closeLapPhieuThueModal();
+        alert(
+          `Tạo phiếu thuê ${newPhieu.id} cho phòng ${newPhieu.soPhong} thành công!`
+        );
+      }
+
+      function tinhTienForSelectedRoom() {
+        if (!selectedPhongId) {
+          alert("Vui lòng chọn một phòng đang hát để tính tiền.");
+          return;
+        }
+        const phieu = phieuThueData.find(
+          (pt) => pt.soPhong === selectedPhongId
+        );
+        if (!phieu) {
+          alert(
+            `Không tìm thấy phiếu thuê đang hoạt động cho phòng ${selectedPhongId}.`
+          );
+          return;
+        }
+        showTab("thanh-toan");
+        document.getElementById("tt-maphieu").value = phieu.id;
+        loadThanhToanInfo();
+      }
+
+      function openHoaDonDVModal() {
+        if (!selectedPhongId) {
+          alert("Vui lòng chọn một phòng đang hát để tạo hóa đơn dịch vụ.");
+          return;
+        }
+        const phong = phongData.find((p) => p.id === selectedPhongId);
+        if (phong.trangThai !== "Đang hát") {
+          alert("Chỉ có thể tạo hóa đơn dịch vụ cho phòng đang hát.");
+          return;
+        }
+        const phieu = phieuThueData.find(
+          (pt) => pt.soPhong === selectedPhongId
+        );
+        if (!phieu) {
+          alert(
+            `Không tìm thấy phiếu thuê đang hoạt động cho phòng ${selectedPhongId}.`
+          );
+          return;
+        }
+        const dvSelect = document.getElementById("hddv-tendichvu");
+        dvSelect.innerHTML = "";
+        dichVuData.forEach((dv) => {
+          const option = document.createElement("option");
+          option.value = dv.id;
+          option.textContent = dv.ten;
+          dvSelect.appendChild(option);
+        });
+        document.getElementById("hddv-maphieu").value = phieu.id;
+        document.getElementById("hddv-sophong").value = phieu.soPhong;
+        hddvItems = [];
+        updateDVPrice();
+        renderHDDVTable();
+        openModal("hoadondv-modal");
+      }
+      function closeHoaDonDVModal() {
+        closeModal("hoadondv-modal");
+      }
+      function updateDVPrice() {
+        const dvId = document.getElementById("hddv-tendichvu").value;
+        const dv = dichVuData.find((d) => d.id === dvId);
+        document.getElementById("hddv-gia").value =
+          dv.gia.toLocaleString("vi-VN") + " đ";
+      }
+      function addServiceToBill() {
+        const dvId = document.getElementById("hddv-tendichvu").value;
+        const soLuong = parseInt(document.getElementById("hddv-soluong").value);
+        if (soLuong <= 0) {
+          alert("Số lượng phải lớn hơn 0");
+          return;
+        }
+        const dv = dichVuData.find((d) => d.id === dvId);
+        const existingItem = hddvItems.find((item) => item.id === dvId);
+        if (existingItem) {
+          existingItem.soLuong += soLuong;
+        } else {
+          hddvItems.push({
+            id: dv.id,
+            ten: dv.ten,
+            soLuong: soLuong,
+            donGia: dv.gia,
+          });
+        }
+        renderHDDVTable();
+      }
+      function removeServiceFromBill() {
+        alert("Chức năng xóa đang được phát triển");
+      }
+      function renderHDDVTable() {
+        const tableBody = document.getElementById("hddv-chitiet-body");
+        let tongTien = 0;
+        tableBody.innerHTML = "";
+        hddvItems.forEach((item) => {
+          const thanhTien = item.soLuong * item.donGia;
+          tongTien += thanhTien;
+          const row = document.createElement("tr");
+          row.innerHTML = `<td class="td">${item.ten}</td><td class="td">${
+            item.soLuong
+          }</td><td class="td">${thanhTien.toLocaleString("vi-VN")} đ</td>`;
+          tableBody.appendChild(row);
+        });
+        document.getElementById("hddv-tongtien").textContent =
+          tongTien.toLocaleString("vi-VN") + " đ";
+      }
+    </script>
+  </body>
+</html>
